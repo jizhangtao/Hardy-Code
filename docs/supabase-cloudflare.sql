@@ -1,6 +1,5 @@
 -- Hardy Portfolio: Supabase tables + RLS policies
--- 执行前请把 YOUR_ADMIN_EMAIL@example.com 替换成你的管理员邮箱。
--- 该邮箱也必须同步配置到 Cloudflare Pages 环境变量 VITE_ADMIN_EMAIL。
+-- 管理员邮箱需同步配置到 Cloudflare Pages 环境变量 VITE_ADMIN_EMAIL。
 
 create extension if not exists pgcrypto;
 
@@ -76,14 +75,14 @@ create policy "Admin can read access requests"
 on public.access_requests
 for select
 to authenticated
-using ((auth.jwt() ->> 'email') = 'YOUR_ADMIN_EMAIL@example.com');
+using ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com');
 
 create policy "Admin can review access requests"
 on public.access_requests
 for update
 to authenticated
-using ((auth.jwt() ->> 'email') = 'YOUR_ADMIN_EMAIL@example.com')
-with check ((auth.jwt() ->> 'email') = 'YOUR_ADMIN_EMAIL@example.com');
+using ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com')
+with check ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com');
 
 create policy "Anon can create page views"
 on public.page_views
