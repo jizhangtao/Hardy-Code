@@ -48,15 +48,15 @@ VITE_ADMIN_EMAIL=
 
 ## 域名绑定
 
-1. 在 Cloudflare 添加 `hihardy.com`。
+1. 在 Cloudflare 添加 `hellohardy.com`。
 2. 获取 Cloudflare 提供的两个 nameserver。
 3. 登录阿里云域名控制台。
 4. 进入 DNS / 修改 DNS 服务器。
 5. 把阿里云 nameserver 替换成 Cloudflare nameserver。
 6. 等待 DNS 生效。
 7. 回到 Cloudflare Pages 项目。
-8. 添加 Custom Domain：`hihardy.com`。
-9. 根据需要再添加 `www.hihardy.com`。
+8. 添加 Custom Domain：`hellohardy.com`。
+9. 根据需要再添加 `www.hellohardy.com`。
 10. 等 SSL 自动签发完成。
 
 ## 线上测试清单
@@ -75,6 +75,6 @@ VITE_ADMIN_EMAIL=
 - `click_events` 产生关键点击记录。
 - 刷新 `/apply`、`/admin/login`、`/admin` 不 404。
 - HTTPS 正常。
-- `hihardy.com` 和 `www.hihardy.com` 都能访问。
+- `hellohardy.com` 和 `www.hellohardy.com` 都能访问。
 - 浏览器控制台无报错。
 - GitHub push 后 Cloudflare 自动重新部署。
