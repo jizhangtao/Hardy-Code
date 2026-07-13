@@ -1,0 +1,146 @@
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
+export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface AccessRequestInput {
+  name: string;
+  email: string;
+  company?: string;
+  role?: string;
+  reason?: string;
+}
+
+export interface AccessRequestRecord extends AccessRequestInput {
+  id: string;
+  status: AccessRequestStatus;
+  admin_note?: string | null;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+  created_at: string;
+}
+
+interface ClickEventInput {
+  eventName: string;
+  targetId?: string;
+  targetLabel?: string;
+}
+
+function getSupabaseClient() {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase 环境变量未配置。');
+  }
+
+  return supabase;
+}
+
+export async function submitAccessRequest(input: AccessRequestInput) {
+  const client = getSupabaseClient();
+
+  // access_requests 只允许匿名 insert，不从前端读取申请列表。
+  const { error } = await client.from('access_requests').insert({
+    name: input.name.trim(),
+    email: input.email.trim().toLowerCase(),
+    company: input.company?.trim() || null,
+    role: input.role?.trim() || null,
+    reason: input.reason?.trim() || null,
+  });
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function signInAdmin(email: string, password: string) {
+  const client = getSupabaseClient();
+  const { data, error } = await client.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data.user;
+}
+
+export async function signOutAdmin() {
+  const client = getSupabaseClient();
+  await client.auth.signOut();
+}
+
+export async function getCurrentAdminUser() {
+  const client = getSupabaseClient();
+  const { data, error } = await client.auth.getUser();
+
+  if (error) {
+    return null;
+  }
+
+  return data.user;
+}
+
+export async function listAccessRequests(status: AccessRequestStatus | 'all') {
+  const client = getSupabaseClient();
+  let query = client.from('access_requests').select('*').order('created_at', { ascending: false });
+
+  if (status !== 'all') {
+    query = query.eq('status', status);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []) as AccessRequestRecord[];
+}
+
+export async function reviewAccessRequest(
+  id: string,
+  status: Exclude<AccessRequestStatus, 'pending'>,
+  reviewedBy: string,
+  adminNote?: string,
+) {
+  const client = getSupabaseClient();
+  const { error } = await client
+    .from('access_requests')
+    .update({
+      status,
+      admin_note: adminNote?.trim() || null,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: reviewedBy,
+    })
+    .eq('id', id);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function trackPageView(pagePath: string) {
+  if (!isSupabaseConfigured || !supabase) {
+    return;
+  }
+
+  // 统计写入失败不影响用户浏览，避免弱网或 RLS 配置错误造成页面报错。
+  await supabase.from('page_views').insert({
+    page_path: pagePath,
+    referrer: document.referrer || null,
+    user_agent: navigator.userAgent || null,
+  });
+}
+
+export async function trackClickEvent({ eventName, targetId, targetLabel }: ClickEventInput) {
+  if (!isSupabaseConfigured || !supabase) {
+    return;
+  }
+
+  await supabase.from('click_events').insert({
+    event_name: eventName,
+    page_path: `${window.location.pathname}${window.location.hash}`,
+    target_id: targetId || null,
+    target_label: targetLabel || null,
+  });
+}
