@@ -30,6 +30,18 @@ Output directory: dist
 
 项目已经在 `public/_redirects` 配置 SPA fallback，直接访问 `/apply`、`/admin/login`、`/admin` 时会回退到 `index.html`。
 
+GitHub Actions 自动部署需要在仓库 Secrets 中配置：
+
+```txt
+CLOUDFLARE_ACCOUNT_ID=
+CLOUDFLARE_API_TOKEN=
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+VITE_ADMIN_EMAIL=
+```
+
+`CLOUDFLARE_API_TOKEN` 只用于 Actions 调用 Cloudflare 部署，不会进入前端产物；Supabase 只使用浏览器可公开的 anon / publishable key。
+
 ## 页面入口
 
 - 官网首页：`/`
