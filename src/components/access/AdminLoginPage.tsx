@@ -56,6 +56,7 @@ export function AdminLoginPage() {
             <input
               value={email}
               type="email"
+              autoComplete="username"
               required
               className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
               onChange={(event) => setEmail(event.target.value)}
@@ -66,6 +67,7 @@ export function AdminLoginPage() {
             <input
               value={password}
               type="password"
+              autoComplete="current-password"
               required
               className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
               onChange={(event) => setPassword(event.target.value)}

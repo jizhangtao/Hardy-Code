@@ -61,6 +61,7 @@ export function AccessRequestPanel() {
               姓名
               <input
                 value={form.name}
+                autoComplete="name"
                 required
                 className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
                 onChange={(event) => setForm((value) => ({ ...value, name: event.target.value }))}
@@ -71,6 +72,7 @@ export function AccessRequestPanel() {
               <input
                 value={form.email}
                 type="email"
+                autoComplete="email"
                 required
                 className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
                 onChange={(event) => setForm((value) => ({ ...value, email: event.target.value }))}
@@ -83,6 +85,7 @@ export function AccessRequestPanel() {
               公司 / 团队
               <input
                 value={form.company}
+                autoComplete="organization"
                 className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
                 onChange={(event) => setForm((value) => ({ ...value, company: event.target.value }))}
               />
@@ -91,6 +94,7 @@ export function AccessRequestPanel() {
               身份 / 职位
               <input
                 value={form.role}
+                autoComplete="organization-title"
                 className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
                 onChange={(event) => setForm((value) => ({ ...value, role: event.target.value }))}
               />
