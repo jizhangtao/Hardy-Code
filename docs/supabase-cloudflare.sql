@@ -22,16 +22,15 @@ alter table public.access_requests
   add column if not exists reviewed_by text,
   add column if not exists admin_note text;
 
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint where conname = 'access_requests_status_check'
-  ) then
-    alter table public.access_requests
-      add constraint access_requests_status_check
-      check (status in ('pending', 'approved', 'rejected'));
-  end if;
-end $$;
+alter table public.access_requests
+  drop constraint if exists access_requests_status_check;
+
+alter table public.access_requests
+  add constraint access_requests_status_check
+  check (status in ('pending', 'approved', 'rejected', 'revoked'));
+
+create index if not exists access_requests_email_created_at_idx
+on public.access_requests (lower(email), created_at desc);
 
 create table if not exists public.page_views (
   id uuid primary key default gen_random_uuid(),
@@ -57,6 +56,7 @@ alter table public.click_events enable row level security;
 drop policy if exists "Anon can create access requests" on public.access_requests;
 drop policy if exists "Admin can read access requests" on public.access_requests;
 drop policy if exists "Admin can review access requests" on public.access_requests;
+drop policy if exists "Admin can delete access requests" on public.access_requests;
 drop policy if exists "Anon can create page views" on public.page_views;
 drop policy if exists "Anon can create click events" on public.click_events;
 
@@ -83,6 +83,33 @@ for update
 to authenticated
 using ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com')
 with check ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com');
+
+create policy "Admin can delete access requests"
+on public.access_requests
+for delete
+to authenticated
+using ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com');
+
+create or replace function public.get_access_status_by_email(request_email text)
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (
+      select status
+      from public.access_requests
+      where lower(email) = lower(trim(request_email))
+      order by created_at desc
+      limit 1
+    ),
+    'idle'
+  );
+$$;
+
+grant execute on function public.get_access_status_by_email(text) to anon, authenticated;
 
 create policy "Anon can create page views"
 on public.page_views

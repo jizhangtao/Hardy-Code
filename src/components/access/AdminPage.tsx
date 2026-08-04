@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import {
   AccessRequestRecord,
   AccessRequestStatus,
+  deleteAccessRequestsByEmail,
   getCurrentAdminUser,
   listAccessRequests,
   reviewAccessRequest,
+  revokeAccessRequestsByEmail,
   signOutAdmin,
 } from '../../api/supabaseEvents';
 import { adminEmail, isSupabaseConfigured } from '../../lib/supabase';
@@ -14,6 +16,7 @@ const statusOptions: Array<{ label: string; value: AccessRequestStatus | 'all' }
   { label: '待审核', value: 'pending' },
   { label: '已通过', value: 'approved' },
   { label: '已拒绝', value: 'rejected' },
+  { label: '已撤销', value: 'revoked' },
 ];
 
 export function AdminPage() {
@@ -67,7 +70,7 @@ export function AdminPage() {
     void loadRequests(nextStatus);
   };
 
-  const handleReview = async (requestId: string, nextStatus: Exclude<AccessRequestStatus, 'pending'>) => {
+  const handleReview = async (requestId: string, nextStatus: Exclude<AccessRequestStatus, 'pending' | 'revoked'>) => {
     setError('');
     setIsLoading(true);
 
@@ -76,6 +79,38 @@ export function AdminPage() {
       await loadRequests(status);
     } catch (reviewError) {
       setError(reviewError instanceof Error ? reviewError.message : '审核状态更新失败。');
+      setIsLoading(false);
+    }
+  };
+
+  const handleRevoke = async (request: AccessRequestRecord) => {
+    setError('');
+    setIsLoading(true);
+
+    try {
+      await revokeAccessRequestsByEmail(request.email, adminUserEmail, notes[request.id]);
+      await loadRequests(status);
+    } catch (revokeError) {
+      setError(revokeError instanceof Error ? revokeError.message : '权限撤销失败。');
+      setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async (request: AccessRequestRecord) => {
+    const confirmed = window.confirm(`确认删除 ${request.email} 的全部申请和权限记录吗？删除后该邮箱需要重新申请。`);
+
+    if (!confirmed) {
+      return;
+    }
+
+    setError('');
+    setIsLoading(true);
+
+    try {
+      await deleteAccessRequestsByEmail(request.email);
+      await loadRequests(status);
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : '权限删除失败。');
       setIsLoading(false);
     }
   };
@@ -141,7 +176,6 @@ export function AdminPage() {
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-mist-300">{request.email}</p>
-                  <p className="mt-4 text-sm leading-7 text-mist-300">{request.reason || '未填写申请原因'}</p>
                   <div className="mt-4 grid gap-2 text-xs text-mist-400 sm:grid-cols-2 lg:grid-cols-4">
                     <span>公司：{request.company || '-'}</span>
                     <span>职位：{request.role || '-'}</span>
@@ -156,7 +190,7 @@ export function AdminPage() {
                     value={notes[request.id] ?? request.admin_note ?? ''}
                     rows={4}
                     className="resize-none border border-white/[0.12] bg-black/40 px-4 py-3 text-sm text-white outline-none transition focus:border-lime/70"
-                    placeholder="管理员备注，可选"
+                    placeholder="管理员备注，仅后台可见"
                     onChange={(event) => setNotes((value) => ({ ...value, [request.id]: event.target.value }))}
                   />
                   <div className="grid grid-cols-2 gap-2">
@@ -175,6 +209,22 @@ export function AdminPage() {
                       onClick={() => void handleReview(request.id, 'rejected')}
                     >
                       拒绝
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLoading}
+                      className="border border-white/[0.16] px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-mist-200 transition hover:border-lime/70 hover:text-lime disabled:opacity-50"
+                      onClick={() => void handleRevoke(request)}
+                    >
+                      撤销
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLoading}
+                      className="border border-red-400/50 px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-red-200 transition hover:bg-red-400 hover:text-ink-950 disabled:opacity-50"
+                      onClick={() => void handleDelete(request)}
+                    >
+                      删除
                     </button>
                   </div>
                 </div>

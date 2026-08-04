@@ -28,7 +28,7 @@ VITE_ADMIN_EMAIL=
 1. 新建 Supabase Project。
 2. 打开 SQL Editor。
 3. 复制 `docs/supabase-cloudflare.sql`。
-4. 把 `YOUR_ADMIN_EMAIL@example.com` 替换成你的管理员邮箱。
+4. 确认 SQL 中管理员邮箱与 `VITE_ADMIN_EMAIL` 一致。
 5. 执行 SQL。
 6. 打开 Authentication > Users。
 7. 创建一个邮箱/密码用户，邮箱必须和 `VITE_ADMIN_EMAIL` 一致。
@@ -68,9 +68,11 @@ VITE_ADMIN_EMAIL=
 - 非管理员邮箱无法查看 `/admin` 申请数据。
 - 表单提交后 Supabase `access_requests` 有 pending 数据。
 - `/admin` 可以查看申请列表。
-- `/admin` 可以按 pending / approved / rejected 筛选。
+- `/admin` 可以按 pending / approved / rejected / revoked 筛选。
 - 点击通过后 `status` 变为 `approved`，并写入 `reviewed_at` / `reviewed_by` / `admin_note`。
 - 点击拒绝后 `status` 变为 `rejected`。
+- 点击撤销后，同邮箱权限变为 `revoked`。
+- 点击删除后，同邮箱全部申请和权限记录被删除。
 - `page_views` 产生浏览记录。
 - `click_events` 产生关键点击记录。
 - 刷新 `/apply`、`/admin/login`、`/admin` 不 404。

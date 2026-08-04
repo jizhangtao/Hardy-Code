@@ -27,11 +27,10 @@ export default {
       fontFamily: {
         sans: [
           'Inter',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'Segoe UI',
           'PingFang SC',
           'Microsoft YaHei',
+          'Noto Sans SC',
+          'system-ui',
           'sans-serif',
         ],
         display: ['Georgia', 'Times New Roman', 'Songti SC', 'serif'],

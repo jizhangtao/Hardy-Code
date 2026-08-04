@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
+import { useAccessRequest } from '../access/AccessProvider';
 import { navigationItems } from '../../data/navigation';
 import { profile } from '../../data/profile';
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false);
+  const { openAccessModal } = useAccessRequest();
   const resolveHref = (href: string) => (href.startsWith('#') ? `/${href}` : href);
+  const handleApply = () => {
+    setIsOpen(false);
+    openAccessModal({
+      triggerId: 'header-apply',
+      triggerLabel: '顶部导航申请访问',
+    });
+  };
 
   useEffect(() => {
     if (!isOpen) {
@@ -41,14 +50,15 @@ export function Header() {
           ))}
         </nav>
 
-        <a
-          href="/apply"
+        <button
+          type="button"
           className="hidden rounded-full border border-white/14 px-4 py-2 text-xs uppercase tracking-[0.18em] text-mist-200 transition hover:border-lime/70 hover:text-lime md:inline-flex"
           data-analytics-id="header-apply"
           data-analytics-label="申请访问"
+          onClick={handleApply}
         >
           Apply
-        </a>
+        </button>
 
         <button
           type="button"
@@ -83,13 +93,13 @@ export function Header() {
                 {item.label}
               </a>
             ))}
-            <a
-              href="/apply"
+            <button
+              type="button"
               className="border border-lime/40 px-4 py-3 text-sm text-lime transition hover:border-lime hover:bg-lime hover:text-ink-950"
-              onClick={() => setIsOpen(false)}
+              onClick={handleApply}
             >
               申请访问
-            </a>
+            </button>
           </div>
         </nav>
       )}

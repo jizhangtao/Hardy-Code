@@ -1,18 +1,18 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
-export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
+export type AccessRequestStatus = 'pending' | 'approved' | 'rejected' | 'revoked';
 
 export interface AccessRequestInput {
   name: string;
   email: string;
   company?: string;
   role?: string;
-  reason?: string;
 }
 
 export interface AccessRequestRecord extends AccessRequestInput {
   id: string;
   status: AccessRequestStatus;
+  reason?: string | null;
   admin_note?: string | null;
   reviewed_at?: string | null;
   reviewed_by?: string | null;
@@ -42,12 +42,30 @@ export async function submitAccessRequest(input: AccessRequestInput) {
     email: input.email.trim().toLowerCase(),
     company: input.company?.trim() || null,
     role: input.role?.trim() || null,
-    reason: input.reason?.trim() || null,
   });
 
   if (error) {
     throw error;
   }
+}
+
+export async function getAccessStatusByEmail(email: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  if (!normalizedEmail || !isSupabaseConfigured || !supabase) {
+    return null;
+  }
+
+  // 仅查询当前用户输入邮箱的权限状态，不读取申请列表，避免暴露后台数据。
+  const { data, error } = await supabase.rpc('get_access_status_by_email', {
+    request_email: normalizedEmail,
+  });
+
+  if (error || !data) {
+    return null;
+  }
+
+  return data as AccessRequestStatus | 'idle';
 }
 
 export async function signInAdmin(email: string, password: string) {
@@ -99,7 +117,7 @@ export async function listAccessRequests(status: AccessRequestStatus | 'all') {
 
 export async function reviewAccessRequest(
   id: string,
-  status: Exclude<AccessRequestStatus, 'pending'>,
+  status: Exclude<AccessRequestStatus, 'pending' | 'revoked'>,
   reviewedBy: string,
   adminNote?: string,
 ) {
@@ -113,6 +131,32 @@ export async function reviewAccessRequest(
       reviewed_by: reviewedBy,
     })
     .eq('id', id);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function revokeAccessRequestsByEmail(email: string, reviewedBy: string, adminNote?: string) {
+  const client = getSupabaseClient();
+  const { error } = await client
+    .from('access_requests')
+    .update({
+      status: 'revoked',
+      admin_note: adminNote?.trim() || null,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: reviewedBy,
+    })
+    .eq('email', email.trim().toLowerCase());
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function deleteAccessRequestsByEmail(email: string) {
+  const client = getSupabaseClient();
+  const { error } = await client.from('access_requests').delete().eq('email', email.trim().toLowerCase());
 
   if (error) {
     throw error;

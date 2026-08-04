@@ -1,3 +1,4 @@
+import { AccessRequiredButton } from '../components/access/AccessRequiredButton';
 import { Button } from '../components/common/Button';
 import { Footer } from '../components/layout/Footer';
 import { profile } from '../data/profile';
@@ -17,10 +18,19 @@ export function ContactSection() {
           <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-mist-300">
             如果你正在寻找一位能够同时理解产品体验、视觉表达、品牌调性和 AI 设计效率的设计师，欢迎联系我。我们可以一起把想法转化为更清晰、更高级、更有落地价值的视觉体验。
           </p>
-          <div className="mt-9 flex justify-center">
+          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button href={`mailto:${profile.email}`} data-analytics-id="contact-email" data-analytics-label="联系我">
               联系 Hardy
             </Button>
+            <AccessRequiredButton
+              variant="secondary"
+              triggerId="download-resume"
+              triggerLabel="下载简历"
+              data-analytics-id="download-resume"
+              data-analytics-label="下载简历"
+            >
+              下载简历
+            </AccessRequiredButton>
           </div>
         </div>
 

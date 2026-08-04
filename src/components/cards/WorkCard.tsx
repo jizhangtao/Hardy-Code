@@ -1,6 +1,7 @@
 import { ArrowIcon } from '../common/ArrowIcon';
 import { ImageWithFallback } from '../common/ImageWithFallback';
 import type { WorkProject } from '../../types/work';
+import { useAccessRequest } from '../access/AccessProvider';
 
 interface WorkCardProps {
   work: WorkProject;
@@ -10,6 +11,7 @@ interface WorkCardProps {
 }
 
 export function WorkCard({ work, index, size = 'compact', onOpen }: WorkCardProps) {
+  const { requestAccess, status } = useAccessRequest();
   // size 控制作品流的错落节奏，避免在 section 内写死重复布局。
   const layoutClass = {
     wide: 'lg:col-span-8',
@@ -17,6 +19,18 @@ export function WorkCard({ work, index, size = 'compact', onOpen }: WorkCardProp
     compact: 'lg:col-span-6',
   }[size];
   const mediaClass = size === 'tall' ? 'aspect-[0.84/1]' : 'aspect-[1.18/1] sm:aspect-[1.52/1]';
+  const handleOpenRequest = () => {
+    if (work.accessRequired === false) {
+      onOpen();
+      return;
+    }
+
+    requestAccess({
+      triggerId: `work-${work.id}`,
+      triggerLabel: `查看完整案例：${work.title}`,
+      onApproved: onOpen,
+    });
+  };
 
   return (
     <article
@@ -25,11 +39,11 @@ export function WorkCard({ work, index, size = 'compact', onOpen }: WorkCardProp
       aria-label={`查看 ${work.title} 项目详情`}
       data-analytics-id={`work-${work.id}`}
       data-analytics-label={`查看作品：${work.title}`}
-      onClick={onOpen}
+      onClick={handleOpenRequest}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onOpen();
+          handleOpenRequest();
         }
       }}
       // transitionDelay 控制作品卡进入视口时的错峰出现节奏，不影响点击和键盘访问。
@@ -81,7 +95,7 @@ export function WorkCard({ work, index, size = 'compact', onOpen }: WorkCardProp
         </div>
 
         <div className="mt-6 inline-flex items-center gap-3 text-sm font-semibold text-mist-200 transition group-hover:text-lime">
-          <span>打开项目弹窗</span>
+          <span>{status === 'pending' && work.accessRequired !== false ? '已提交申请，等待审核' : '查看完整案例'}</span>
           <ArrowIcon className="h-4 w-4 transition duration-300 group-hover:translate-x-1" />
         </div>
       </div>

@@ -1,32 +1,33 @@
 import { FormEvent, useState } from 'react';
-import { submitAccessRequest, trackClickEvent } from '../../api/supabaseEvents';
-import type { AccessRequestInput } from '../../api/supabaseEvents';
+import { submitApplication } from '../../services/applicationService';
+import type { ApplicationFormErrors, ApplicationFormValues } from '../../types/access';
+import { hasApplicationErrors, validateApplication } from '../../utils/validateApplication';
 
-const initialForm: AccessRequestInput = {
+const initialForm: ApplicationFormValues = {
   name: '',
   email: '',
-  company: '',
-  role: '',
-  reason: '',
 };
 
 export function AccessRequestPanel() {
   const [form, setForm] = useState(initialForm);
+  const [errors, setErrors] = useState<ApplicationFormErrors>({});
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const nextErrors = validateApplication(form);
+    setErrors(nextErrors);
+
+    if (hasApplicationErrors(nextErrors)) {
+      return;
+    }
+
     setIsSubmitting(true);
     setStatus('idle');
 
     try {
-      await trackClickEvent({
-        eventName: 'access_request_submit',
-        targetId: 'access-request-form',
-        targetLabel: '提交访问申请',
-      }).catch(() => undefined);
-      await submitAccessRequest(form);
+      await submitApplication(form);
       setStatus('success');
       setForm(initialForm);
     } catch {
@@ -48,7 +49,7 @@ export function AccessRequestPanel() {
             作品权限
           </h2>
           <p className="mt-7 max-w-xl text-base leading-8 text-mist-300">
-            为保护真实商业项目内容，完整案例建议通过申请后查看。请留下基本信息和查看原因，我会尽快处理。
+            为保护真实商业项目内容，完整案例、作品集下载和简历下载需要通过申请后查看。请留下姓名和邮箱，我会尽快处理。
           </p>
         </div>
 
@@ -58,14 +59,19 @@ export function AccessRequestPanel() {
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-2 text-sm text-mist-300">
-              姓名
+              姓名 / 称呼
               <input
                 value={form.name}
                 autoComplete="name"
-                required
-                className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
-                onChange={(event) => setForm((value) => ({ ...value, name: event.target.value }))}
+                className={`h-12 border bg-black/60 px-4 text-white outline-none transition focus:border-lime/70 ${
+                  errors.name ? 'border-orange/65' : 'border-white/[0.12]'
+                }`}
+                onChange={(event) => {
+                  setForm((value) => ({ ...value, name: event.target.value }));
+                  setErrors((value) => ({ ...value, name: undefined }));
+                }}
               />
+              {errors.name && <span className="text-xs text-orange">{errors.name}</span>}
             </label>
             <label className="grid gap-2 text-sm text-mist-300">
               邮箱
@@ -73,44 +79,17 @@ export function AccessRequestPanel() {
                 value={form.email}
                 type="email"
                 autoComplete="email"
-                required
-                className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
-                onChange={(event) => setForm((value) => ({ ...value, email: event.target.value }))}
+                className={`h-12 border bg-black/60 px-4 text-white outline-none transition focus:border-lime/70 ${
+                  errors.email ? 'border-orange/65' : 'border-white/[0.12]'
+                }`}
+                onChange={(event) => {
+                  setForm((value) => ({ ...value, email: event.target.value }));
+                  setErrors((value) => ({ ...value, email: undefined }));
+                }}
               />
+              {errors.email && <span className="text-xs text-orange">{errors.email}</span>}
             </label>
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm text-mist-300">
-              公司 / 团队
-              <input
-                value={form.company}
-                autoComplete="organization"
-                className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
-                onChange={(event) => setForm((value) => ({ ...value, company: event.target.value }))}
-              />
-            </label>
-            <label className="grid gap-2 text-sm text-mist-300">
-              身份 / 职位
-              <input
-                value={form.role}
-                autoComplete="organization-title"
-                className="h-12 border border-white/[0.12] bg-black/40 px-4 text-white outline-none transition focus:border-lime/70"
-                onChange={(event) => setForm((value) => ({ ...value, role: event.target.value }))}
-              />
-            </label>
-          </div>
-
-          <label className="grid gap-2 text-sm text-mist-300">
-            申请原因
-            <textarea
-              value={form.reason}
-              rows={4}
-              className="resize-none border border-white/[0.12] bg-black/40 px-4 py-3 text-white outline-none transition focus:border-lime/70"
-              placeholder="可选：简单说明你希望查看作品集的原因。"
-              onChange={(event) => setForm((value) => ({ ...value, reason: event.target.value }))}
-            />
-          </label>
 
           <button
             type="submit"

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { AccessRequiredButton } from '../components/access/AccessRequiredButton';
 import { Button } from '../components/common/Button';
 import { profile } from '../data/profile';
 
@@ -67,9 +68,14 @@ export function HeroSection() {
               <h2 className="mt-5 text-3xl font-black uppercase leading-none text-white">{profile.nickname}</h2>
               <p className="mt-5 text-sm leading-7 text-mist-300">{profile.identity}</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col">
-                <Button href="/apply" data-analytics-id="hero-apply" data-analytics-label="申请访问">
+                <AccessRequiredButton
+                  triggerId="hero-apply"
+                  triggerLabel="首屏申请访问"
+                  data-analytics-id="hero-apply"
+                  data-analytics-label="申请访问"
+                >
                   申请访问
-                </Button>
+                </AccessRequiredButton>
                 <Button href="#works" variant="secondary" data-analytics-id="hero-works" data-analytics-label="查看精选作品">
                   {profile.hero.primaryCta}
                 </Button>
