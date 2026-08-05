@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { ensureSupabaseConfigured, isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export type AccessRequestStatus = 'pending' | 'approved' | 'rejected' | 'revoked';
 
@@ -25,8 +25,10 @@ interface ClickEventInput {
   targetLabel?: string;
 }
 
-function getSupabaseClient() {
-  if (!isSupabaseConfigured || !supabase) {
+async function getSupabaseClient() {
+  const isReady = await ensureSupabaseConfigured();
+
+  if (!isReady || !supabase) {
     throw new Error('Supabase 环境变量未配置。');
   }
 
@@ -34,7 +36,7 @@ function getSupabaseClient() {
 }
 
 export async function submitAccessRequest(input: AccessRequestInput) {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
 
   // access_requests 只允许匿名 insert，不从前端读取申请列表。
   const { error } = await client.from('access_requests').insert({
@@ -51,8 +53,9 @@ export async function submitAccessRequest(input: AccessRequestInput) {
 
 export async function getAccessStatusByEmail(email: string) {
   const normalizedEmail = email.trim().toLowerCase();
+  const isReady = await ensureSupabaseConfigured();
 
-  if (!normalizedEmail || !isSupabaseConfigured || !supabase) {
+  if (!normalizedEmail || !isReady || !supabase) {
     return null;
   }
 
@@ -69,7 +72,7 @@ export async function getAccessStatusByEmail(email: string) {
 }
 
 export async function signInAdmin(email: string, password: string) {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   const { data, error } = await client.auth.signInWithPassword({
     email: email.trim().toLowerCase(),
     password,
@@ -83,12 +86,12 @@ export async function signInAdmin(email: string, password: string) {
 }
 
 export async function signOutAdmin() {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   await client.auth.signOut();
 }
 
 export async function getCurrentAdminUser() {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   const { data, error } = await client.auth.getUser();
 
   if (error) {
@@ -99,7 +102,7 @@ export async function getCurrentAdminUser() {
 }
 
 export async function listAccessRequests(status: AccessRequestStatus | 'all') {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   let query = client.from('access_requests').select('*').order('created_at', { ascending: false });
 
   if (status !== 'all') {
@@ -121,7 +124,7 @@ export async function reviewAccessRequest(
   reviewedBy: string,
   adminNote?: string,
 ) {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   const { error } = await client
     .from('access_requests')
     .update({
@@ -138,7 +141,7 @@ export async function reviewAccessRequest(
 }
 
 export async function revokeAccessRequestsByEmail(email: string, reviewedBy: string, adminNote?: string) {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   const { error } = await client
     .from('access_requests')
     .update({
@@ -155,7 +158,7 @@ export async function revokeAccessRequestsByEmail(email: string, reviewedBy: str
 }
 
 export async function deleteAccessRequestsByEmail(email: string) {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   const { error } = await client.from('access_requests').delete().eq('email', email.trim().toLowerCase());
 
   if (error) {
@@ -164,7 +167,9 @@ export async function deleteAccessRequestsByEmail(email: string) {
 }
 
 export async function trackPageView(pagePath: string) {
-  if (!isSupabaseConfigured || !supabase) {
+  const isReady = isSupabaseConfigured || (await ensureSupabaseConfigured());
+
+  if (!isReady || !supabase) {
     return;
   }
 
@@ -177,7 +182,9 @@ export async function trackPageView(pagePath: string) {
 }
 
 export async function trackClickEvent({ eventName, targetId, targetLabel }: ClickEventInput) {
-  if (!isSupabaseConfigured || !supabase) {
+  const isReady = isSupabaseConfigured || (await ensureSupabaseConfigured());
+
+  if (!isReady || !supabase) {
     return;
   }
 

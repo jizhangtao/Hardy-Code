@@ -1,15 +1,31 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { signInAdmin } from '../../api/supabaseEvents';
-import { adminEmail, isSupabaseConfigured } from '../../lib/supabase';
+import { ensureSupabaseConfigured, getAdminEmail } from '../../lib/supabase';
 
 export function AdminLoginPage() {
-  const [email, setEmail] = useState(adminEmail);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isConfigLoading, setIsConfigLoading] = useState(true);
+  const [isConfigured, setIsConfigured] = useState(false);
 
   useEffect(() => {
-    setEmail(adminEmail);
+    let isMounted = true;
+
+    void ensureSupabaseConfigured().then((ready) => {
+      if (!isMounted) {
+        return;
+      }
+
+      setIsConfigured(ready);
+      setEmail(getAdminEmail());
+      setIsConfigLoading(false);
+    });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -20,8 +36,9 @@ export function AdminLoginPage() {
     try {
       const user = await signInAdmin(email, password);
       const loginEmail = user?.email?.toLowerCase();
+      const allowedAdminEmail = getAdminEmail();
 
-      if (!adminEmail || loginEmail !== adminEmail) {
+      if (!allowedAdminEmail || loginEmail !== allowedAdminEmail) {
         throw new Error('当前账号不是允许访问后台的管理员邮箱。');
       }
 
@@ -39,10 +56,10 @@ export function AdminLoginPage() {
         <p className="text-xs uppercase tracking-[0.28em] text-lime">Admin Login</p>
         <h1 className="mt-4 text-4xl font-black uppercase text-white">管理后台登录</h1>
         <p className="mt-4 text-sm leading-7 text-mist-300">
-          使用 Supabase Auth 登录。只有环境变量 `VITE_ADMIN_EMAIL` 指定的邮箱可以查看后台数据。
+          使用 Supabase Auth 登录。只有 Cloudflare 环境变量指定的管理员邮箱可以查看后台数据。
         </p>
 
-        {!isSupabaseConfigured && (
+        {!isConfigLoading && !isConfigured && (
           <div className="mt-6 border border-orange/50 bg-orange/[0.08] p-4 text-sm text-mist-200">
             Supabase 环境变量未配置，请先在 Cloudflare Pages 中添加 `VITE_SUPABASE_URL` 和 `VITE_SUPABASE_ANON_KEY`。
           </div>
@@ -75,10 +92,10 @@ export function AdminLoginPage() {
           </label>
           <button
             type="submit"
-            disabled={isLoading || !isSupabaseConfigured}
+            disabled={isLoading || isConfigLoading || !isConfigured}
             className="h-12 bg-lime px-6 text-sm font-black uppercase tracking-[0.14em] text-ink-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isLoading ? '登录中...' : '登录后台'}
+            {isConfigLoading ? '配置读取中...' : isLoading ? '登录中...' : '登录后台'}
           </button>
         </form>
       </section>

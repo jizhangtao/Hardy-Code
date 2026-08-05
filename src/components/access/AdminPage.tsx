@@ -9,7 +9,7 @@ import {
   revokeAccessRequestsByEmail,
   signOutAdmin,
 } from '../../api/supabaseEvents';
-import { adminEmail, isSupabaseConfigured } from '../../lib/supabase';
+import { ensureSupabaseConfigured, getAdminEmail } from '../../lib/supabase';
 
 const statusOptions: Array<{ label: string; value: AccessRequestStatus | 'all' }> = [
   { label: '全部', value: 'all' },
@@ -43,7 +43,10 @@ export function AdminPage() {
 
   useEffect(() => {
     const bootstrap = async () => {
-      if (!isSupabaseConfigured) {
+      const isConfigured = await ensureSupabaseConfigured();
+      const allowedAdminEmail = getAdminEmail();
+
+      if (!isConfigured) {
         window.location.replace('/admin/login');
         return;
       }
@@ -51,7 +54,7 @@ export function AdminPage() {
       const user = await getCurrentAdminUser().catch(() => null);
       const email = user?.email?.toLowerCase() || '';
 
-      if (!user || !adminEmail || email !== adminEmail) {
+      if (!user || !allowedAdminEmail || email !== allowedAdminEmail) {
         window.location.replace('/admin/login');
         return;
       }
@@ -127,7 +130,7 @@ export function AdminPage() {
           <div>
             <p className="text-xs uppercase tracking-[0.28em] text-lime">Hardy Portfolio</p>
             <h1 className="mt-4 text-5xl font-black uppercase text-white sm:text-7xl">管理后台</h1>
-            <p className="mt-4 text-sm text-mist-400">当前管理员：{adminUserEmail || adminEmail}</p>
+            <p className="mt-4 text-sm text-mist-400">当前管理员：{adminUserEmail || getAdminEmail()}</p>
           </div>
           <button
             type="button"
