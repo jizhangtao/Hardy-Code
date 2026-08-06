@@ -36,18 +36,22 @@ async function getSupabaseClient() {
 }
 
 export async function submitAccessRequest(input: AccessRequestInput) {
-  const client = await getSupabaseClient();
-
-  // access_requests 只允许匿名 insert，不从前端读取申请列表。
-  const { error } = await client.from('access_requests').insert({
-    name: input.name.trim(),
-    email: input.email.trim().toLowerCase(),
-    company: input.company?.trim() || null,
-    role: input.role?.trim() || null,
+  const response = await fetch('/api/access-request', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+    },
+    // 申请写入走 Cloudflare Function，避免浏览器已有后台登录态导致 RLS 误拦。
+    body: JSON.stringify({
+      name: input.name.trim(),
+      email: input.email.trim().toLowerCase(),
+      company: input.company?.trim() || null,
+      role: input.role?.trim() || null,
+    }),
   });
 
-  if (error) {
-    throw error;
+  if (!response.ok) {
+    throw new Error('访问申请提交失败。');
   }
 }
 
@@ -112,6 +116,7 @@ export async function listAccessRequests(status: AccessRequestStatus | 'all') {
   const { data, error } = await query;
 
   if (error) {
+    // 后台依赖 Supabase RLS。这里保留原始错误，便于识别邮箱策略或 Auth session 问题。
     throw error;
   }
 

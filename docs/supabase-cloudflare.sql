@@ -63,7 +63,7 @@ drop policy if exists "Anon can create click events" on public.click_events;
 create policy "Anon can create access requests"
 on public.access_requests
 for insert
-to anon
+to anon, authenticated
 with check (
   status = 'pending'
   and reviewed_at is null
@@ -75,20 +75,20 @@ create policy "Admin can read access requests"
 on public.access_requests
 for select
 to authenticated
-using ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com');
+using (lower(auth.jwt() ->> 'email') = lower('jizhangtao@gmail.com'));
 
 create policy "Admin can review access requests"
 on public.access_requests
 for update
 to authenticated
-using ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com')
-with check ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com');
+using (lower(auth.jwt() ->> 'email') = lower('jizhangtao@gmail.com'))
+with check (lower(auth.jwt() ->> 'email') = lower('jizhangtao@gmail.com'));
 
 create policy "Admin can delete access requests"
 on public.access_requests
 for delete
 to authenticated
-using ((auth.jwt() ->> 'email') = 'jizhangtao@gmail.com');
+using (lower(auth.jwt() ->> 'email') = lower('jizhangtao@gmail.com'));
 
 create or replace function public.get_access_status_by_email(request_email text)
 returns text
