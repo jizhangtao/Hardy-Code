@@ -25,6 +25,17 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
+      - name: Compile Pages Functions for dashboard Direct Upload
+        run: |
+          npx --yes wrangler@4 pages functions build functions --outfile=dist/_worker.js
+          test -s dist/_worker.js
+          test -s dist/index.html
+          grep -q 'access-request' dist/_worker.js
+          grep -q 'public-config' dist/_worker.js
+          du -sh dist
+          find dist -type f | wc -l
+          find dist -type f -size +25M -print
+          find functions .github/workflows -type f -print
       - name: Install browser test tooling
         run: |
           sudo apt-get update -qq
@@ -41,13 +52,20 @@ jobs:
           path: qa-screenshots/
           if-no-files-found: warn
           retention-days: 7
+      - name: Package verified build for direct upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardy-pages-direct-upload
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
       - name: Publish isolated preview, not production
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning::Cloudflare preview not deployed: repository deployment credentials are missing."
             exit 0
           fi
-          npx wrangler pages deploy dist --project-name hardy-code --branch hello-hardy-v3-editorial --commit-dirty=true
+          npx --yes wrangler@4 pages deploy dist --project-name hardy-code --branch hello-hardy-v3-editorial --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
