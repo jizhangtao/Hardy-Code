@@ -112,6 +112,25 @@ try {
   assert.equal(await phone.locator('html').getAttribute('lang'), 'en');
   await checkOverflow(phone, 'Mobile English');
   console.log('Mobile 375 × 812: menu, language switch and horizontal overflow checks passed.');
+  const basic = await browser.newContext({viewport: {width: 390,height: 844}, reducedMotion: 'no-preference'});
+  await basic.route('**/*', (route) => new URL(route.request().url()).origin === address ? route.continue() : route.abort());
+  await basic.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+      return String(kind).includes('webgl') ? null : original.call(this, kind, ...args);
+    };
+  });
+  const fallback = await basic.newPage();
+  const errors = [];
+  fallback.on('pageerror', err => errors.push(err.message));
+  await fallback.goto(address);
+  await fallback.locator('.hh-gridscan').waitFor({state:'attached'});
+  await fallback.locator('.brand-loader').waitFor({state:'hidden',timeout:8000});
+  await sleep(900);
+  await fallback.getByRole('button',{name:'申请完整作品',exact:true}).click({timeout:6000});
+  await fallback.getByRole('dialog').waitFor({timeout:5000});
+  assert.deepEqual(errors, []);
+  console.log('WebGL disabled: homepage and request dialog passed.');
 } finally {
   await browser?.close();
   server.kill('SIGTERM');
