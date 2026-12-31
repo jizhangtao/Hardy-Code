@@ -70,9 +70,13 @@ try {
   assert.equal(await page.locator('.hh-experiment').first().getAttribute('open'), '');
   await page.locator('.hh-notes summary').first().click();
   assert.equal(await page.locator('.hh-notes details').first().getAttribute('open'), '');
-  await page.locator('#about').scrollIntoViewIfNeeded();
+  await page.locator('#about').evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await page.locator('.hh-profile-signature').waitFor({ state: 'visible' });
+  await sleep(250);
+  assert.ok(await page.locator('.hh-profile-signature').isVisible());
   await page.screenshot({ path: 'qa-screenshots/desktop-about.png' });
-  await page.locator('#experiments').scrollIntoViewIfNeeded();
+  await page.locator('#experiments').evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await sleep(250);
   await page.screenshot({ path: 'qa-screenshots/desktop-lab.png' });
   await page.locator('.hh-nav-access').click();
   await page.getByRole('button', { name: '提交申请', exact: true }).click();
