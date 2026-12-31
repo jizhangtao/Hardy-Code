@@ -171,7 +171,7 @@ function About() {
       <div className="hh-shell">
         <SectionHeading title={t('关于我', 'About me')} label="Hardy / 冀章涛" />
         <div className="hh-about-grid">
-          <div className="hh-portrait"><ImageWithFallback src={profile.about.portraitImage} alt={t('Hardy 个人头像', 'Portrait of Hardy')} tone="silver" /></div>
+          <div className="hh-portrait hh-profile-signature" aria-label="Hello Hardy"><span className="hh-profile-name">Hello<br />Hardy<span>.</span></span><span className="hh-profile-caption">UI/UX · Branding · AI</span></div>
           <div className="hh-about-content">
             <h3>{t('让设计不止于好看，更能解决真实问题。', 'Design beyond aesthetics. Solve real problems.')}</h3>
             <p>{t('我是冀章涛（Hardy），高级 UI/UX 设计师，具备多端产品体验、品牌数字化和组件规范设计经验。参与过上汽奥迪、上汽大众、金融科技等项目的设计与研发交付。', 'I’m Hardy, a senior UI/UX designer with experience in multi-platform products, digital branding and component systems. My work spans SAIC AUDI, SAIC Volkswagen and fintech, from design to engineering delivery.')}</p>
