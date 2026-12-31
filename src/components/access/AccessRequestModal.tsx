@@ -1,9 +1,8 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { accessConfig } from '../../data/accessConfig';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSiteLanguage } from '../../context/SiteLanguage';
 import { submitApplication } from '../../services/applicationService';
 import type { AccessTrigger, ApplicationFormErrors, ApplicationFormValues, ApplicationStatus } from '../../types/access';
 import { hasApplicationErrors, validateApplication } from '../../utils/validateApplication';
-import { ApplicationStatus as ApplicationStatusBadge } from './ApplicationStatus';
 
 interface AccessRequestModalProps {
   isOpen: boolean;
@@ -13,241 +12,97 @@ interface AccessRequestModalProps {
   onSubmitted: (email: string) => void;
   onRejectedResubmit: () => void;
 }
+const initialForm: ApplicationFormValues = { name: '', email: '' };
 
-const initialForm: ApplicationFormValues = {
-  name: '',
-  email: '',
-};
-
-export function AccessRequestModal({
-  isOpen,
-  status,
-  trigger,
-  onClose,
-  onSubmitted,
-  onRejectedResubmit,
-}: AccessRequestModalProps) {
+export function AccessRequestModal({ isOpen, status, trigger, onClose, onSubmitted, onRejectedResubmit }: AccessRequestModalProps) {
+  const { t } = useSiteLanguage();
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState<ApplicationFormErrors>({});
   const [submitState, setSubmitState] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
-
-  const shouldShowForm = status === 'idle' || status === 'rejected' || status === 'revoked';
-  const title = useMemo(() => {
-    if (submitState === 'success') return accessConfig.successTitle;
-    if (status === 'pending') return accessConfig.pendingTitle;
-    if (status === 'rejected') return accessConfig.rejectedTitle;
-    if (status === 'revoked') return accessConfig.revokedTitle;
-    return accessConfig.modalTitle;
-  }, [status, submitState]);
-
-  const description = useMemo(() => {
-    if (submitState === 'success') return accessConfig.successDescription;
-    if (status === 'pending') return accessConfig.pendingDescription;
-    if (status === 'rejected') return accessConfig.rejectedDescription;
-    if (status === 'revoked') return accessConfig.revokedDescription;
-    return accessConfig.modalDescription;
-  }, [status, submitState]);
+  const panel = useRef<HTMLDivElement>(null);
+  const isSubmitting = submitState === 'submitting';
+  const state = submitState === 'success' ? 'pending' : status;
+  const shouldShowForm = state === 'idle' || state === 'rejected' || state === 'revoked';
+  const messages: Record<ApplicationStatus, { title: string; detail: string }> = {
+    idle: { title: t('申请完整作品访问', 'Request portfolio access'), detail: t('公开项目概览可直接浏览。填写姓名和邮箱，审核通过后即可查看完整案例。', 'Public project previews are open. Leave your name and email to request access to full case studies.') },
+    pending: { title: t('申请已提交，等待审核', 'Request submitted'), detail: t('感谢你的申请。我会尽快审核。你可以继续浏览公开内容，审核通过后当前浏览器会识别访问权限。', 'Thank you for your request. You can continue browsing public work while it is reviewed. This browser will recognize your access once approved.') },
+    approved: { title: t('访问已通过', 'Access approved'), detail: t('你已获得完整案例访问权限。返回作品列表即可查看详情。', 'Your request has been approved. Return to selected work to view full case studies.') },
+    rejected: { title: t('申请暂未通过', 'Request not approved'), detail: t('当前申请暂未通过。如有需要，可以重新提交。', 'Your current request was not approved. You may submit a new request if needed.') },
+    revoked: { title: t('访问权限已撤销', 'Access revoked'), detail: t('当前邮箱的访问权限已撤销。如有需要，可以重新提交。', 'Access for this email has been revoked. You may submit a new request if needed.') },
+  };
 
   useEffect(() => {
-    if (!isOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
+    if (!isOpen) { setSubmitState('idle'); setErrors({}); return; }
+    const oldOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = 'hidden';
-
+    const first = panel.current?.querySelector<HTMLElement>('input, button');
+    first?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
+      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href], textarea:not(:disabled)') || []);
+      const firstItem = focusable[0], last = focusable[focusable.length - 1];
+      if (!firstItem || !last) return;
+      if (event.shiftKey && document.activeElement === firstItem) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); firstItem.focus(); }
     };
-
     window.addEventListener('keydown', handleKeyDown);
-
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = oldOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus();
     };
   }, [isOpen, onClose]);
 
-  useEffect(() => {
-    if (isOpen && status === 'idle') {
-      setSubmitState('idle');
-      setErrors({});
-    }
-  }, [isOpen, status]);
-
-  if (!isOpen) {
-    return null;
-  }
-
+  if (!isOpen) return null;
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextErrors = validateApplication(form);
-    setErrors(nextErrors);
-
-    if (hasApplicationErrors(nextErrors)) {
-      return;
-    }
-
+    const next = validateApplication(form);
+    setErrors(next);
+    if (hasApplicationErrors(next)) return;
     setSubmitState('submitting');
-
     try {
       await submitApplication(form);
       setSubmitState('success');
       onSubmitted(form.email);
       setForm(initialForm);
-    } catch {
-      setSubmitState('error');
-    }
+    } catch { setSubmitState('error'); }
   };
-
-  const updateField = (field: keyof ApplicationFormValues, value: string) => {
+  const update = (field: keyof ApplicationFormValues, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
-    if (errors[field]) {
-      setErrors((current) => ({ ...current, [field]: undefined }));
-    }
+    setErrors((current) => ({ ...current, [field]: undefined }));
   };
-
-  const isSubmitting = submitState === 'submitting';
+  const emailError = !form.email.trim() ? t('请输入邮箱。', 'Enter your email address.') : t('请输入正确的邮箱格式。', 'Enter a valid email address.');
 
   return (
-    <div
-      className="fixed inset-0 z-[90] grid place-items-center bg-black/78 p-4 backdrop-blur-xl"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="access-modal-title"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div className="access-modal-shell relative max-h-[min(760px,calc(100vh-2rem))] w-full max-w-[620px] overflow-y-auto border border-white/[0.14] bg-[#080808]/95 p-5 shadow-[0_40px_140px_rgba(0,0,0,0.7)] sm:p-7">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_72%_0%,rgba(204,255,0,0.10),transparent_18rem),radial-gradient(ellipse_at_8%_100%,rgba(255,122,26,0.18),transparent_20rem)]" />
-        <div className="relative">
-          <div className="flex items-start justify-between gap-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.34em] text-orange">Access Request</p>
-              <h2 id="access-modal-title" className="mt-4 text-3xl font-black uppercase leading-[0.95] text-white sm:text-5xl">
-                {title}
-              </h2>
-            </div>
-            <button
-              type="button"
-              className="grid h-11 w-11 shrink-0 place-items-center border border-white/[0.16] text-xl leading-none text-mist-200 transition hover:border-lime/70 hover:text-lime"
-              aria-label="关闭申请弹窗"
-              onClick={onClose}
-            >
-              ×
-            </button>
+    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="access-modal-title" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSubmitting) onClose(); }}>
+      <div ref={panel} className="access-modal-shell relative max-h-[calc(100dvh-2rem)] w-full max-w-[520px] overflow-y-auto border border-[#d5d5d1] bg-[#f5f5f3] p-6 text-[#151515] shadow-[0_30px_100px_rgba(0,0,0,0.45)] sm:p-9" style={{ colorScheme: 'light' }}>
+        <div className="flex items-start justify-between gap-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#62625e]">Hello Hardy / Access</p>
+            <h2 id="access-modal-title" className="mt-4 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{messages[state].title}</h2>
           </div>
-
-          <p className="mt-5 text-sm leading-7 text-mist-300">{description}</p>
-
-          {trigger && (
-            <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-white/[0.08] py-4 text-xs text-mist-400">
-              <span>触发入口</span>
-              <span className="text-mist-100">{trigger.triggerLabel}</span>
-              <ApplicationStatusBadge status={submitState === 'success' ? 'pending' : status} />
-            </div>
-          )}
-
-          {(submitState === 'success' || status === 'pending') && (
-            <div className="mt-6 border border-lime/35 bg-lime/[0.07] p-4 text-sm leading-7 text-mist-200">
-              申请已进入待审核状态。你可以继续浏览公开内容，完整案例会在审核通过后开放。
-            </div>
-          )}
-
-          {status === 'rejected' && submitState !== 'success' && (
-            <div className="mt-6 border border-orange/45 bg-orange/[0.08] p-4 text-sm leading-7 text-mist-200">
-              当前申请暂未通过，可以重新提交。
-            </div>
-          )}
-
-          {status === 'revoked' && submitState !== 'success' && (
-            <div className="mt-6 border border-orange/45 bg-orange/[0.08] p-4 text-sm leading-7 text-mist-200">
-              当前邮箱权限已撤销，可以重新提交申请。
-            </div>
-          )}
-
-          {shouldShowForm && submitState !== 'success' && (
-            <form className="mt-7 grid gap-4" onSubmit={handleSubmit} noValidate>
-              <label className="grid gap-2 text-sm text-mist-300">
-                姓名 / 称呼
-                <input
-                  value={form.name}
-                  autoComplete="name"
-                  disabled={isSubmitting}
-                  className={`min-h-12 border bg-black/60 px-4 text-white outline-none transition focus:border-lime/70 disabled:cursor-not-allowed disabled:opacity-60 ${
-                    errors.name ? 'border-orange/65' : 'border-white/[0.12]'
-                  }`}
-                  onChange={(event) => updateField('name', event.target.value)}
-                />
-                {errors.name && <span className="text-xs text-orange">{errors.name}</span>}
-              </label>
-
-              <label className="grid gap-2 text-sm text-mist-300">
-                邮箱
-                <input
-                  value={form.email}
-                  type="email"
-                  autoComplete="email"
-                  disabled={isSubmitting}
-                  className={`min-h-12 border bg-black/60 px-4 text-white outline-none transition focus:border-lime/70 disabled:cursor-not-allowed disabled:opacity-60 ${
-                    errors.email ? 'border-orange/65' : 'border-white/[0.12]'
-                  }`}
-                  onChange={(event) => updateField('email', event.target.value)}
-                />
-                {errors.email && <span className="text-xs text-orange">{errors.email}</span>}
-              </label>
-
-              {submitState === 'error' && (
-                <p className="border border-orange/45 bg-orange/[0.07] p-3 text-sm text-mist-200">
-                  提交失败，请稍后重试。
-                </p>
-              )}
-
-              <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="min-h-12 flex-1 border border-lime/80 bg-lime px-6 text-sm font-black uppercase tracking-[0.14em] text-ink-950 shadow-[0_0_40px_rgba(204,255,0,0.18)] transition hover:border-white hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isSubmitting ? '提交中...' : '提交申请'}
-                </button>
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  className="min-h-12 border border-white/[0.18] px-6 text-sm font-semibold text-mist-100 transition hover:border-lime/70 hover:text-lime disabled:cursor-not-allowed disabled:opacity-60"
-                  onClick={onClose}
-                >
-                  取消
-                </button>
-              </div>
-            </form>
-          )}
-
-          {(submitState === 'success' || status === 'pending') && (
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                className="min-h-12 flex-1 border border-lime/70 bg-lime px-6 text-sm font-black uppercase tracking-[0.14em] text-ink-950 transition hover:border-white hover:bg-white"
-                onClick={onClose}
-              >
-                知道了
-              </button>
-            </div>
-          )}
-
-          {(status === 'rejected' || status === 'revoked') && submitState !== 'success' && (
-            <button
-              type="button"
-              className="mt-4 text-sm font-semibold text-mist-300 underline decoration-white/20 underline-offset-4 transition hover:text-lime"
-              onClick={onRejectedResubmit}
-            >
-              重新提交
-            </button>
-          )}
+          <button type="button" className="grid h-10 w-10 shrink-0 place-items-center border border-[#d5d5d1] text-xl transition hover:bg-[#e5e5e2]" aria-label={t('关闭申请弹窗', 'Close access dialog')} onClick={onClose}>×</button>
         </div>
+        <p className="mt-5 text-base leading-7 text-[#62625e]" aria-live="polite">{messages[state].detail}</p>
+        {trigger && <p className="mt-5 border-y border-[#d5d5d1] py-3 text-sm text-[#555550]">{t('访问入口：', 'Requested from: ')}{trigger.triggerLabel}</p>}
+        {shouldShowForm && (
+          <form className="mt-6 grid gap-4" onSubmit={handleSubmit} noValidate>
+            <label className="grid gap-2 text-sm font-semibold">{t('姓名 / 称呼', 'Name')}
+              <input value={form.name} autoComplete="name" disabled={isSubmitting} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'access-name-error' : undefined} className={'min-h-12 border bg-white px-4 outline-none transition focus:border-[#6d8700] ' + (errors.name ? 'border-red-500' : 'border-[#c8c8c4]')} onChange={(event) => update('name', event.target.value)} />
+              {errors.name && <span id="access-name-error" className="text-sm font-normal text-red-700">{t('请输入姓名或称呼。', 'Enter your name.')}</span>}
+            </label>
+            <label className="grid gap-2 text-sm font-semibold">{t('邮箱', 'Email')}
+              <input value={form.email} type="email" autoComplete="email" disabled={isSubmitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'access-email-error' : undefined} className={'min-h-12 border bg-white px-4 outline-none transition focus:border-[#6d8700] ' + (errors.email ? 'border-red-500' : 'border-[#c8c8c4]')} onChange={(event) => update('email', event.target.value)} />
+              {errors.email && <span id="access-email-error" className="text-sm font-normal text-red-700">{emailError}</span>}
+            </label>
+            {submitState === 'error' && <p role="alert" className="border border-red-300 bg-red-50 p-3 text-sm text-red-800">{t('提交失败，请稍后重试。', 'Submission failed. Please try again.')}</p>}
+            <button type="submit" disabled={isSubmitting} className="mt-2 min-h-12 bg-[#151515] px-6 text-sm font-bold text-white transition hover:bg-[#354200] disabled:opacity-50">{isSubmitting ? t('提交中…', 'Submitting…') : t('提交申请', 'Submit request')}</button>
+            {(state === 'rejected' || state === 'revoked') && <button type="button" className="text-sm text-[#555550] underline" onClick={onRejectedResubmit}>{t('清除状态并重新申请', 'Reset status and reapply')}</button>}
+          </form>
+        )}
+        {!shouldShowForm && <button type="button" className="mt-7 min-h-12 w-full bg-[#151515] px-6 text-sm font-bold text-white hover:bg-[#354200]" onClick={onClose}>{t('继续浏览', 'Continue browsing')}</button>}
       </div>
     </div>
   );
