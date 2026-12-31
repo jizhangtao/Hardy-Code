@@ -78,7 +78,7 @@ try {
   await page.getByRole('button', { name: '提交申请', exact: true }).click();
   assert.ok(await page.getByText('请输入姓名或称呼。').isVisible());
   await page.getByLabel('姓名 / 称呼').fill('QA Sample');
-  await page.getByLabel('邮箱', { exact: true }).fill('qa@example.invalid');
+  await page.locator('input[type=email]').fill('qa@example.invalid');
   await page.screenshot({ path: 'qa-screenshots/access-modal.png' });
   await page.getByRole('button', { name: '提交申请', exact: true }).click();
   await page.getByRole('heading', { name: '申请已提交，等待审核' }).waitFor();
