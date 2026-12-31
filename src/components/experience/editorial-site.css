@@ -10,7 +10,7 @@
   --hh-gutter: clamp(20px, 5.6vw, 88px);
   color: var(--hh-black);
   background: var(--hh-paper);
-  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', system-ui, sans-serif;
   line-height: 1.6;
 }
 .hh *, .hh *::before, .hh *::after { box-sizing: border-box; }
@@ -58,7 +58,7 @@
 .hh-hero-light { background:radial-gradient(ellipse 570px 430px at var(--hh-x) var(--hh-y), #ccff001b, transparent 74%),radial-gradient(ellipse 520px 400px at 90% 68%,#d1ffbe0b,transparent 80%),linear-gradient(0deg,#090909 0%,transparent 22%); }
 .hh-hero-inner { padding-top: clamp(124px,15vh,205px); padding-bottom:26px; display:flex; flex-direction:column; justify-content:space-between; }
 .hh-hero-intro {margin:auto 0; padding-bottom:45px;}
-.hh-hero-title h1 { margin:0; font-size:clamp(75px, 15.2vw, 218px); letter-spacing:-.092em; line-height:.78; font-weight:850; text-transform:uppercase; }
+.hh-hero-title h1 { margin:0; font-size:clamp(75px, 14.5vw, 209px); letter-spacing:-.065em; line-height:.78; font-weight:850; text-transform:uppercase; }
 .hh-hero-title h1 > span{display:block;}
 .hh-hero-title h1>span:nth-child(2){color:#f3f3f1;}
 .hh-period {color:var(--hh-accent);}
@@ -183,7 +183,7 @@
   .hh-header-inner{gap:15px;}
   .hh-brand{gap:8px;}
   .hh-hero-description{grid-template-columns:1fr;gap:22px;}
-  .hh-hero-title h1{font-size: clamp(74px,14.8vw,170px);}
+  .hh-hero-title h1{font-size: clamp(70px,14.3vw,165px);}
 }
 @media(max-width:900px){
   .hh-desktop-nav,.hh-nav-access{display:none;}
@@ -201,7 +201,7 @@
 @media(max-width:600px){
   .hh-hero{min-height: 100svh;}
   .hh-hero-inner{padding-top:120px;padding-bottom:24px;}
-  .hh-hero-title h1{font-size:clamp(56px,14vw,88px);letter-spacing:-.08em;}
+  .hh-hero-title h1{font-size:clamp(51px,14vw,84px);letter-spacing:-.065em;}
   .hh-hero-description{margin-top:32px;padding-top:22px;}
   .hh-hero-actions{display:grid;grid-template-columns:1fr;width:100%;}
   .hh-hero-actions .hh-button{width:100%;white-space:normal;}
