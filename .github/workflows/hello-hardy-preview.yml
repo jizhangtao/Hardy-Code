@@ -32,6 +32,26 @@ jobs:
           test -s dist/index.html
           grep -q 'access-request' dist/_worker.js
           grep -q 'public-config' dist/_worker.js
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const path = 'dist/_worker.js';
+          const data = readFileSync(path);
+          if (data.toString('utf8',0,2) === '--') {
+            const boundary = data.toString().split('\r\n')[0].slice(2);
+            const fields = await new Response(data, {headers:{'Content-Type':'multipart/form-data; boundary='+boundary}}).formData();
+            const name = JSON.parse(fields.get('metadata')).main_module;
+            if (!name || [...fields.keys()].length !== 2) throw Error('Expected a single Pages worker');
+            writeFileSync(path, await fields.get(name).text());
+          }
+          const worker = (await import('./dist/_worker.js')).default;
+          if (typeof worker.fetch !== 'function') throw Error('Missing fetch handler');
+          const env = {ASSETS:{fetch: async () => new Response('asset')}};
+          const run = (p,o) => worker.fetch(new Request('https://example.invalid'+p,o),env,{waitUntil(){},passThroughOnException(){}});
+          if (await (await run('/')).text() !== 'asset') throw Error('Static fallback');
+          if ((await run('/api/access-request',{method:'POST',body:'{}'})).status !== 400) throw Error('Form validation');
+          if ((await (await run('/api/public-config')).json()).supabaseUrl !== '') throw Error('Public config');
+          console.log('Pages worker routes passed.');
+          NODE
           du -sh dist
           find dist -type f | wc -l
           find dist -type f -size +25M -print
@@ -65,6 +85,7 @@ jobs:
             echo "::warning::Cloudflare preview not deployed: repository deployment credentials are missing."
             exit 0
           fi
+          rm dist/_worker.js
           npx --yes wrangler@4 pages deploy dist --project-name hardy-code --branch hello-hardy-v3-editorial --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
