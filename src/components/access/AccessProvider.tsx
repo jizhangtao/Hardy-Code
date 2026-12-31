@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useSiteLanguage } from '../../context/SiteLanguage';
 import { useToast } from '../../hooks/useToast';
 import {
   getApplicationStatus,
@@ -26,10 +27,13 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTrigger, setActiveTrigger] = useState<AccessTrigger | null>(null);
   const { showToast } = useToast();
+  const { language } = useSiteLanguage();
+  const closeAccessModal = useCallback(() => setIsModalOpen(false), []);
 
   const openAccessModal = useCallback((trigger?: AccessTrigger) => {
     setActiveTrigger(trigger || null);
     setIsModalOpen(true);
+    void refreshApplicationStatus().then(setStatus).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -56,7 +60,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
       if (latestStatus === 'pending') {
         trackRestrictedAccess(trigger, latestStatus);
-        showToast('申请已提交，我会尽快审核。', 'info');
+        showToast(language === 'zh' ? '申请已提交，我会尽快审核。' : 'Request submitted. It will be reviewed soon.', 'info');
         openAccessModal(trigger);
         return;
       }
@@ -70,16 +74,16 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       trackRestrictedAccess(trigger, 'idle');
       openAccessModal(trigger);
     },
-    [openAccessModal, showToast, status],
+    [openAccessModal, showToast, status, language],
   );
 
   const handleSubmitted = useCallback(
     (email: string) => {
       saveApplicationStatus('pending', email);
       setStatus('pending');
-      showToast('申请已提交，我会尽快审核。', 'success');
+      showToast(language === 'zh' ? '申请已提交，我会尽快审核。' : 'Request submitted. It will be reviewed soon.', 'success');
     },
-    [showToast],
+    [showToast, language],
   );
 
   const handleRejectedResubmit = useCallback(() => {
@@ -104,7 +108,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         isOpen={isModalOpen}
         status={status}
         trigger={activeTrigger}
-        onClose={() => setIsModalOpen(false)}
+        onClose={closeAccessModal}
         onSubmitted={handleSubmitted}
         onRejectedResubmit={handleRejectedResubmit}
       />
